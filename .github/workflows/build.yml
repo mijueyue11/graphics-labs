@@ -1,0 +1,37 @@
+name: build-exe
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-freeglut
+            mingw-w64-x86_64-opencv
+            mingw-w64-x86_64-pkgconf
+      - name: Compile
+        shell: msys2 {0}
+        run: |
+          mkdir -p exe
+          gcc -std=c99 -fexec-charset=GBK exp01_wire_sphere.c -o exe/exp01_wire_sphere.exe -lfreeglut -lopengl32 -lglu32 -lm
+          gcc -std=c99 -fexec-charset=GBK exp02_wire_cube.c -o exe/exp02_wire_cube.exe -lfreeglut -lopengl32 -lglu32 -lm
+          gcc -std=c99 -fexec-charset=GBK exp03_teapot.c -o exe/exp03_teapot.exe -lfreeglut -lopengl32 -lglu32 -lm
+          gcc -std=c99 -fexec-charset=GBK exp04_viewport.c -o exe/exp04_viewport.exe -lfreeglut -lopengl32 -lglu32 -lm
+          gcc -std=c99 -fexec-charset=GBK exp05_white_sphere.c -o exe/exp05_white_sphere.exe -lfreeglut -lopengl32 -lglu32 -lm
+          gcc -std=c99 -fexec-charset=GBK exp06_purple_sphere.c -o exe/exp06_purple_sphere.exe -lfreeglut -lopengl32 -lglu32 -lm
+          for f in exp07_opencv_roi exp08_opencv_dft exp09_opencv_median exp10_opencv_sobel exp11_opencv_threshold exp12_opencv_canny; do
+            g++ -std=c++17 -fexec-charset=GBK ${f}.cpp -o exe/${f}.exe $(pkg-config --cflags --libs opencv4)
+          done
+          cp test.jpg exe/ 2>/dev/null || true
+          for f in exe/*.exe; do
+            ldd "$f" | grep -o '/mingw64/bin/[^ ]*' | xargs -r -I{} cp -n {} exe/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-package
+          path: exe/
